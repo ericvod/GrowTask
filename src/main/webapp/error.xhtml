@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<!--
+    Página de Erro do GrowTask
+    
+    Exibe mensagens de erro amigáveis para o usuário.
+    
+    Autor: ericvod
+    Versão: 1.0
+    Data: 2026-01-13
+-->
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core">
+
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>GrowTask - Erro</title>
+    
+    <!-- Custom CSS -->
+    <h:outputStylesheet library="css" name="style.css"/>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+</h:head>
+
+<h:body styleClass="error-body">
+    
+    <div class="error-container">
+        
+        <div class="error-card">
+            
+            <div class="error-icon">
+                <i class="pi pi-exclamation-triangle"></i>
+            </div>
+            
+            <h1>Oops! Algo deu errado</h1>
+            
+            <p>Desculpe, ocorreu um erro inesperado. Por favor, tente novamente.</p>
+            
+            <div class="error-actions">
+                <h:link outcome="/dashboard.xhtml" styleClass="btn-primary">
+                    <i class="pi pi-home"></i> Voltar ao Início
+                </h:link>
+                
+                <h:link outcome="/login.xhtml" styleClass="btn-secondary">
+                    <i class="pi pi-sign-in"></i> Fazer Login
+                </h:link>
+            </div>
+            
+        </div>
+        
+    </div>
+    
+</h:body>
+</html>

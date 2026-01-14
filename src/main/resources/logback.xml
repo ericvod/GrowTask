@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Configuração do Logback para GrowTask
+    
+    Este arquivo configura o sistema de logging da aplicação usando Logback.
+    
+    Níveis de log:
+    - TRACE: Informações muito detalhadas para debugging
+    - DEBUG: Informações de debugging
+    - INFO: Informações gerais sobre o funcionamento
+    - WARN: Avisos que não impedem o funcionamento
+    - ERROR: Erros que impedem funcionalidades
+    
+    Appenders configurados:
+    - CONSOLE: Saída para console (stdout)
+    - FILE: Arquivo de log rotacionado por tamanho e data
+    
+    Autor: ericvod
+    Versão: 1.0
+    Data: 2026-01-13
+-->
+<configuration scan="true" scanPeriod="30 seconds">
+    
+    <!-- ==================================================
+         Propriedades
+         ================================================== -->
+    <!-- Diretório de logs (pode ser sobrescrito via variável de ambiente) -->
+    <property name="LOG_DIR" value="${LOG_DIR:-${catalina.base:-.}/logs}"/>
+    
+    <!-- Nome da aplicação -->
+    <property name="APP_NAME" value="growtask"/>
+    
+    <!-- Pattern de log padrão -->
+    <property name="LOG_PATTERN" 
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"/>
+    
+    <!-- Pattern colorido para console -->
+    <property name="CONSOLE_PATTERN" 
+              value="%d{HH:mm:ss.SSS} %highlight(%-5level) %cyan(%logger{36}) - %msg%n"/>
+    
+    <!-- ==================================================
+         Appender: Console
+         ================================================== -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${CONSOLE_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+    
+    <!-- ==================================================
+         Appender: Arquivo Geral (Rolling)
+         ================================================== -->
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <!-- Arquivo de log atual -->
+        <file>${LOG_DIR}/${APP_NAME}.log</file>
+        
+        <!-- Política de rotação baseada em tempo e tamanho -->
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!-- Padrão do nome do arquivo arquivado -->
+            <fileNamePattern>${LOG_DIR}/${APP_NAME}.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            
+            <!-- Tamanho máximo de cada arquivo -->
+            <maxFileSize>50MB</maxFileSize>
+            
+            <!-- Manter logs por 30 dias -->
+            <maxHistory>30</maxHistory>
+            
+            <!-- Tamanho total máximo dos logs arquivados -->
+            <totalSizeCap>1GB</totalSizeCap>
+        </rollingPolicy>
+        
+        <encoder>
+            <pattern>${LOG_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+    
+    <!-- ==================================================
+         Appender: Arquivo de Erros
+         ================================================== -->
+    <appender name="ERROR_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/${APP_NAME}-error.log</file>
+        
+        <!-- Filtro para apenas erros e warnings -->
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>WARN</level>
+        </filter>
+        
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/${APP_NAME}-error.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>20MB</maxFileSize>
+            <maxHistory>60</maxHistory>
+            <totalSizeCap>500MB</totalSizeCap>
+        </rollingPolicy>
+        
+        <encoder>
+            <pattern>${LOG_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+    
+    <!-- ==================================================
+         Appender: Arquivo de Auditoria (OAuth/Segurança)
+         ================================================== -->
+    <appender name="AUDIT_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/${APP_NAME}-audit.log</file>
+        
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/${APP_NAME}-audit.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>20MB</maxFileSize>
+            <maxHistory>90</maxHistory>
+            <totalSizeCap>500MB</totalSizeCap>
+        </rollingPolicy>
+        
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} | %msg%n</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+    
+    <!-- ==================================================
+         Appender Assíncrono para Performance
+         ================================================== -->
+    <appender name="ASYNC_FILE" class="ch.qos.logback.classic.AsyncAppender">
+        <!-- Tamanho da fila -->
+        <queueSize>512</queueSize>
+        
+        <!-- Não descarta eventos em caso de fila cheia -->
+        <discardingThreshold>0</discardingThreshold>
+        
+        <!-- Inclui informação de caller (útil para debugging) -->
+        <includeCallerData>true</includeCallerData>
+        
+        <appender-ref ref="FILE"/>
+    </appender>
+    
+    <!-- ==================================================
+         Logger: GrowTask Application
+         ================================================== -->
+    <logger name="com.growtask" level="DEBUG" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="ASYNC_FILE"/>
+        <appender-ref ref="ERROR_FILE"/>
+    </logger>
+    
+    <!-- Logger específico para OAuth (com auditoria) -->
+    <logger name="com.growtask.service.GoogleOAuthService" level="DEBUG" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="ASYNC_FILE"/>
+        <appender-ref ref="AUDIT_FILE"/>
+    </logger>
+    
+    <!-- Logger específico para o callback OAuth -->
+    <logger name="com.growtask.servlet.OAuthCallbackServlet" level="DEBUG" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="ASYNC_FILE"/>
+        <appender-ref ref="AUDIT_FILE"/>
+    </logger>
+    
+    <!-- Logger específico para o filtro de autenticação -->
+    <logger name="com.growtask.filter.AuthenticationFilter" level="DEBUG" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="ASYNC_FILE"/>
+        <appender-ref ref="AUDIT_FILE"/>
+    </logger>
+    
+    <!-- ==================================================
+         Logger: Frameworks
+         ================================================== -->
+    <!-- Hibernate -->
+    <logger name="org.hibernate" level="WARN"/>
+    <logger name="org.hibernate.SQL" level="DEBUG"/> <!-- Mude para DEBUG para ver SQLs -->
+    <logger name="org.hibernate.type.descriptor.sql.BasicBinder" level="WARN"/> <!-- TRACE para ver params -->
+    
+    <!-- JPA -->
+    <logger name="javax.persistence" level="WARN"/>
+    
+    <!-- HikariCP (Connection Pool) -->
+    <logger name="com.zaxxer.hikari" level="INFO"/>
+    <logger name="com.zaxxer.hikari.HikariConfig" level="DEBUG"/>
+    
+    <!-- JSF -->
+    <logger name="javax.faces" level="WARN"/>
+    <logger name="com.sun.faces" level="WARN"/>
+    
+    <!-- CDI / Weld -->
+    <logger name="org.jboss.weld" level="WARN"/>
+    
+    <!-- PrimeFaces -->
+    <logger name="org.primefaces" level="WARN"/>
+    
+    <!-- Google OAuth -->
+    <logger name="com.google.api.client" level="INFO"/>
+    
+    <!-- ==================================================
+         Root Logger
+         ================================================== -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="ASYNC_FILE"/>
+        <appender-ref ref="ERROR_FILE"/>
+    </root>
+    
+</configuration>

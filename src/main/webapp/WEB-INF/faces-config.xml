@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Configuração JSF para GrowTask
+    
+    Este arquivo configura aspectos específicos do JSF:
+    - Navegação entre páginas
+    - Converters customizados
+    - Validators customizados
+    - Resource bundles (i18n)
+    
+    Autor: ericvod
+    Versão: 1.0
+    Data: 2026-01-13
+-->
+<faces-config xmlns="http://xmlns.jcp.org/xml/ns/javaee"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee 
+              http://xmlns.jcp.org/xml/ns/javaee/web-facesconfig_2_3.xsd"
+              version="2.3">
+
+    <!-- ================================================== -->
+    <!-- Application Configuration                          -->
+    <!-- ================================================== -->
+    
+    <application>
+        <!-- Locale padrão -->
+        <locale-config>
+            <default-locale>pt_BR</default-locale>
+            <supported-locale>en</supported-locale>
+            <supported-locale>pt_BR</supported-locale>
+        </locale-config>
+
+        <!-- Resource Bundle para mensagens -->
+        <resource-bundle>
+            <base-name>messages</base-name>
+            <var>msg</var>
+        </resource-bundle>
+    </application>
+
+    <!-- ================================================== -->
+    <!-- Navigation Rules (opcional - preferir implicit)    -->
+    <!-- ================================================== -->
+    
+    <!-- 
+        Navegação implícita é preferida no JSF 2.x+
+        Exemplo: return "dashboard" navega para dashboard.xhtml
+        
+        Regras explícitas abaixo são opcionais
+    -->
+    
+    <navigation-rule>
+        <from-view-id>/login.xhtml</from-view-id>
+        <navigation-case>
+            <from-outcome>dashboard</from-outcome>
+            <to-view-id>/dashboard.xhtml</to-view-id>
+            <redirect/>
+        </navigation-case>
+    </navigation-rule>
+
+    <navigation-rule>
+        <from-view-id>/*</from-view-id>
+        <navigation-case>
+            <from-outcome>login</from-outcome>
+            <to-view-id>/login.xhtml</to-view-id>
+            <redirect/>
+        </navigation-case>
+        <navigation-case>
+            <from-outcome>error</from-outcome>
+            <to-view-id>/error.xhtml</to-view-id>
+        </navigation-case>
+    </navigation-rule>
+
+</faces-config>

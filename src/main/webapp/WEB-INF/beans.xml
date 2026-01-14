@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Configuração CDI (Contexts and Dependency Injection) para GrowTask
+    
+    Este arquivo habilita o CDI no aplicativo, permitindo:
+    - Injeção de dependências (@Inject)
+    - Escopos de beans (@RequestScoped, @SessionScoped, etc.)
+    - Interceptors e decorators
+    
+    Nota: Para JSF 2.3, o CDI é obrigatório e substitui @ManagedBean.
+    
+    Autor: ericvod
+    Versão: 1.0
+    Data: 2026-01-13
+-->
+<beans xmlns="http://xmlns.jcp.org/xml/ns/javaee"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee 
+       http://xmlns.jcp.org/xml/ns/javaee/beans_2_0.xsd"
+       version="2.0"
+       bean-discovery-mode="all">
+
+    <!--
+        bean-discovery-mode:
+        - "all": Descobre todos os beans automaticamente (recomendado para desenvolvimento)
+        - "annotated": Apenas beans com anotações CDI
+        - "none": Desabilita descoberta automática
+    -->
+
+    <!-- Interceptors -->
+    <interceptors>
+        <class>com.growtask.config.TransactionInterceptor</class>
+    </interceptors>
+
+</beans>

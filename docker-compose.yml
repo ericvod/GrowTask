@@ -1,0 +1,175 @@
+# ============================================================
+# Docker Compose para GrowTask
+#
+# Ambiente completo de desenvolvimento incluindo:
+# - PostgreSQL (banco de dados)
+# - GrowTask Application (Tomcat 9 + Java 8)
+#
+# Uso:
+#   # Iniciar todos os serviços
+#   docker-compose up -d
+#
+#   # Ver logs
+#   docker-compose logs -f
+#
+#   # Parar serviços
+#   docker-compose down
+#
+#   # Limpar tudo (incluindo volumes)
+#   docker-compose down -v
+#
+# Autor: ericvod
+# Versão: 1.0
+# Data: 2026-01-13
+# ============================================================
+
+services:
+  # ============================================================
+  # PostgreSQL Database
+  # ============================================================
+  postgres:
+    image: postgres:15-alpine
+    container_name: growtask-db
+    restart: unless-stopped
+
+    # Variáveis de ambiente
+    environment:
+      POSTGRES_DB: ${DB_NAME:-growtask}
+      POSTGRES_USER: ${DB_USER:-growtask}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Erro - DB_PASSWORD não definido! Configure no arquivo .env}
+      PGDATA: /var/lib/postgresql/data/pgdata
+      TZ: America/Sao_Paulo
+
+    # Mapeamento de portas
+    ports:
+      - "5432:5432"
+
+    # Volumes para persistência
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+
+    # Health check
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U growtask -d growtask"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+    # Rede
+    networks:
+      - growtask-network
+
+  # ============================================================
+  # GrowTask Application
+  # ============================================================
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: growtask-app
+    restart: unless-stopped
+
+    # Dependências
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    # Variáveis de ambiente
+    environment:
+      # Banco de dados
+      DB_HOST: ${DB_HOST:-postgres}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:-growtask}
+      DB_USER: ${DB_USER:-growtask}
+      DB_PASSWORD: ${DB_PASSWORD:?Erro - DB_PASSWORD não definido! Configure no arquivo .env}
+
+      # OAuth (OBRIGATÓRIO configurar no .env)
+      OAUTH_CLIENT_ID: ${OAUTH_CLIENT_ID:?Erro - OAUTH_CLIENT_ID não definido! Configure no arquivo .env}
+      OAUTH_CLIENT_SECRET: ${OAUTH_CLIENT_SECRET:?Erro - OAUTH_CLIENT_SECRET não definido! Configure no arquivo .env}
+
+      # URLs da aplicação
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      OAUTH_REDIRECT_URI: ${OAUTH_REDIRECT_URI:-http://localhost:8080/oauth/callback}
+
+      # Java options
+      JAVA_OPTS: >-
+        -Xms256m
+        -Xmx512m
+        -XX:+UseG1GC
+        -Djava.security.egd=file:/dev/./urandom
+        -Ddb.host=postgres
+        -Ddb.port=5432
+        -Ddb.name=growtask
+        -Ddb.user=growtask
+        -Ddb.password=${DB_PASSWORD:-growtask_dev_123}
+
+      # Timezone
+      TZ: America/Sao_Paulo
+
+    # Mapeamento de portas
+    ports:
+      - "8080:8080"
+
+    # Volumes
+    volumes:
+      - app_logs:/usr/local/tomcat/logs
+
+    # Health check
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/login.xhtml"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+
+    # Rede
+    networks:
+      - growtask-network
+
+  # ============================================================
+  # pgAdmin (Opcional - Interface para PostgreSQL)
+  # ============================================================
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: growtask-pgadmin
+    restart: unless-stopped
+    profiles:
+      - tools
+
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@growtask.com
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin123}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+
+    ports:
+      - "5050:80"
+
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+
+    depends_on:
+      - postgres
+
+    networks:
+      - growtask-network
+
+# ============================================================
+# Volumes
+# ============================================================
+volumes:
+  postgres_data:
+    name: growtask_postgres_data
+  app_logs:
+    name: growtask_app_logs
+  pgadmin_data:
+    name: growtask_pgadmin_data
+
+# ============================================================
+# Networks
+# ============================================================
+networks:
+  growtask-network:
+    name: growtask-network
+    driver: bridge

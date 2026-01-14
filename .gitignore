@@ -1,0 +1,103 @@
+# ============================================================
+# .gitignore para GrowTask
+#
+# Ignora arquivos que não devem ser commitados no repositório
+#
+# Autor: ericvod
+# Versão: 1.0
+# Data: 2026-01-13
+# ============================================================
+
+# ==================================================
+# Build / IDE
+# ==================================================
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.logs
+
+# IDE - IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# IDE - Eclipse
+.project
+.classpath
+.settings/
+.metadata/
+bin/
+
+# IDE - VS Code
+.vscode/
+*.code-workspace
+
+# IDE - NetBeans
+nbproject/private/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+
+# ==================================================
+# Maven
+# ==================================================
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# ==================================================
+# Logs
+# ==================================================
+*.log
+logs/
+
+# ==================================================
+# Arquivos sensíveis
+# ==================================================
+.env
+*.pem
+*.key
+*.p12
+oauth.properties.local
+
+# ==================================================
+# Sistema Operacional
+# ==================================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# ==================================================
+# Docker
+# ==================================================
+docker-compose.override.yml
+.docker/
+
+# ==================================================
+# Temporários
+# ==================================================
+*.tmp
+*.temp
+*.swp
+*~
+
+# ==================================================
+# Testes
+# ==================================================
+*.exec
+jacoco.exec

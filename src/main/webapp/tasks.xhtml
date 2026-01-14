@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<!--
+    Página de Gerenciamento de Tarefas
+    
+    Permite criar, editar, excluir e filtrar tarefas.
+    
+    Autor: ericvod
+    Versão: 1.0
+    Data: 2026-01-13
+-->
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+      xmlns:p="http://primefaces.org/ui">
+
+<ui:composition template="/templates/main-template.xhtml">
+    
+    <ui:define name="title">Tarefas</ui:define>
+    <ui:define name="pageTitle">
+        <i class="pi pi-list"></i> Minhas Tarefas
+    </ui:define>
+    
+    <ui:define name="pageActions">
+        <p:commandButton value="Nova Tarefa" icon="pi pi-plus"
+                         styleClass="btn-primary"
+                         oncomplete="PF('taskDialog').show()"
+                         action="#{taskBean.prepareNewTask}"
+                         update=":taskDialogForm"
+                         process="@this"/>
+    </ui:define>
+    
+    <ui:define name="content">
+        <h:form id="tasksForm">
+            
+            <!-- ================================================== -->
+            <!-- Filters Section                                    -->
+            <!-- ================================================== -->
+            <div class="filters-section">
+                <div class="filters-grid">
+                    
+                    <!-- Search -->
+                    <div class="filter-group">
+                        <label>Buscar</label>
+                        <p:inputText value="#{taskBean.filterText}" 
+                                     placeholder="Buscar tarefas..."
+                                     styleClass="filter-input">
+                            <p:ajax event="keyup" update="taskTable" 
+                                    listener="#{taskBean.applyFilters}" delay="300"/>
+                        </p:inputText>
+                    </div>
+                    
+                    <!-- Status Filter -->
+                    <div class="filter-group">
+                        <label>Status</label>
+                        <p:selectOneMenu value="#{taskBean.filterStatus}" styleClass="filter-select">
+                            <f:selectItem itemLabel="Todos" itemValue="#{null}"/>
+                            <f:selectItems value="#{taskBean.statusValues}" var="status"
+                                           itemLabel="#{status.label}" itemValue="#{status}"/>
+                            <p:ajax update="taskTable" listener="#{taskBean.applyFilters}"/>
+                        </p:selectOneMenu>
+                    </div>
+                    
+                    <!-- Priority Filter -->
+                    <div class="filter-group">
+                        <label>Prioridade</label>
+                        <p:selectOneMenu value="#{taskBean.filterPriority}" styleClass="filter-select">
+                            <f:selectItem itemLabel="Todas" itemValue="#{null}"/>
+                            <f:selectItems value="#{taskBean.priorityValues}" var="priority"
+                                           itemLabel="#{priority.label}" itemValue="#{priority}"/>
+                            <p:ajax update="taskTable" listener="#{taskBean.applyFilters}"/>
+                        </p:selectOneMenu>
+                    </div>
+                    
+                    <!-- Show Completed -->
+                    <div class="filter-group">
+                        <label>&#160;</label>
+                        <p:selectBooleanCheckbox value="#{taskBean.showCompleted}" 
+                                                  itemLabel="Mostrar concluídas">
+                            <p:ajax update="taskTable" listener="#{taskBean.applyFilters}"/>
+                        </p:selectBooleanCheckbox>
+                    </div>
+                    
+                    <!-- Clear Filters -->
+                    <div class="filter-group">
+                        <label>&#160;</label>
+                        <p:commandButton value="Limpar Filtros" icon="pi pi-filter-slash"
+                                         styleClass="btn-secondary"
+                                         action="#{taskBean.clearFilters}"
+                                         update="tasksForm"/>
+                    </div>
+                    
+                </div>
+            </div>
+            
+            <!-- ================================================== -->
+            <!-- Tasks Table                                        -->
+            <!-- ================================================== -->
+            <p:dataTable id="taskTable" value="#{taskBean.filteredTasks}" var="task"
+                         rows="10" paginator="true"
+                         paginatorTemplate="{CurrentPageReport} {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}"
+                         rowsPerPageTemplate="5,10,20,50"
+                         currentPageReportTemplate="Mostrando {startRecord}-{endRecord} de {totalRecords}"
+                         styleClass="task-table"
+                         emptyMessage="Nenhuma tarefa encontrada">
+                
+                <!-- Status Toggle Column -->
+                <p:column headerText="" style="width: 50px; text-align: center;">
+                    <p:commandButton icon="#{task.completed ? 'pi pi-check-circle' : 'pi pi-circle'}"
+                                     styleClass="btn-toggle #{task.completed ? 'completed' : ''}"
+                                     action="#{taskBean.toggleComplete(task)}"
+                                     update="tasksForm :pageHeaderForm:globalMessages"
+                                     title="#{task.completed ? 'Reabrir' : 'Concluir'}"/>
+                </p:column>
+                
+                <!-- Title Column -->
+                <p:column headerText="Tarefa" sortBy="#{task.title}" filterBy="#{task.title}">
+                    <div class="task-cell">
+                        <div class="task-title #{task.completed ? 'completed' : ''} #{task.overdue ? 'overdue' : ''}">
+                            #{task.title}
+                        </div>
+                        <h:panelGroup rendered="#{task.description != null and task.description != ''}">
+                            <div class="task-description">
+                                #{task.getTruncatedTitle(80)}
+                            </div>
+                        </h:panelGroup>
+                    </div>
+                </p:column>
+                
+                <!-- Priority Column -->
+                <p:column headerText="Prioridade" sortBy="#{task.priority.order}" 
+                          style="width: 120px; text-align: center;">
+                    <span class="badge badge-#{task.priority.cssClass}">
+                        #{task.priority.label}
+                    </span>
+                </p:column>
+                
+                <!-- Status Column -->
+                <p:column headerText="Status" sortBy="#{task.status}" 
+                          style="width: 130px; text-align: center;">
+                    <span class="badge badge-#{task.statusCssClass}">
+                        #{task.status.label}
+                    </span>
+                </p:column>
+                
+                <!-- Due Date Column -->
+                <p:column headerText="Vencimento" sortBy="#{task.dueDate}" 
+                          style="width: 130px; text-align: center;">
+                    <h:panelGroup rendered="#{task.dueDate != null}">
+                        <span class="due-date #{task.overdue ? 'overdue' : ''} #{task.dueToday ? 'today' : ''}">
+                            <i class="pi #{task.overdue ? 'pi-exclamation-triangle' : task.dueToday ? 'pi-calendar' : 'pi-calendar'}"></i>
+                            <h:outputText value="#{task.dueDate}">
+                                <f:convertDateTime pattern="dd/MM/yyyy" type="localDate"/>
+                            </h:outputText>
+                        </span>
+                    </h:panelGroup>
+                    <h:panelGroup rendered="#{task.dueDate == null}">
+                        <span class="no-date">Sem prazo</span>
+                    </h:panelGroup>
+                </p:column>
+                
+                <!-- Actions Column -->
+                <p:column headerText="Ações" style="width: 120px; text-align: center;">
+                    <p:commandButton icon="pi pi-pencil" styleClass="btn-action"
+                                     action="#{taskBean.prepareEditTask(task)}"
+                                     oncomplete="PF('taskDialog').show()"
+                                     update=":taskDialogForm"
+                                     title="Editar"/>
+                    
+                    <p:commandButton icon="pi pi-trash" styleClass="btn-action btn-danger"
+                                     action="#{taskBean.deleteTask(task)}"
+                                     update="tasksForm :pageHeaderForm:globalMessages"
+                                     title="Excluir">
+                        <p:confirm header="Confirmação" 
+                                   message="Deseja realmente excluir esta tarefa?" 
+                                   icon="pi pi-exclamation-triangle"/>
+                    </p:commandButton>
+                </p:column>
+                
+            </p:dataTable>
+            
+            <p:confirmDialog global="true" showEffect="fade" hideEffect="fade">
+                <p:commandButton value="Sim" type="button" styleClass="ui-confirmdialog-yes" icon="pi pi-check"/>
+                <p:commandButton value="Não" type="button" styleClass="ui-confirmdialog-no" icon="pi pi-times"/>
+            </p:confirmDialog>
+            
+        </h:form>
+        
+        <!-- ================================================== -->
+        <!-- Task Dialog                                        -->
+        <!-- ================================================== -->
+        <p:dialog id="taskDialog" header="#{taskBean.newTask ? 'Nova Tarefa' : 'Editar Tarefa'}"
+                  widgetVar="taskDialog" modal="true" responsive="true"
+                  width="500" closable="true" draggable="false">
+            
+            <h:form id="taskDialogForm">
+                <div class="dialog-content">
+                    
+                    <!-- Title -->
+                    <div class="form-group">
+                        <label for="title">Título *</label>
+                        <p:inputText id="title" value="#{taskBean.selectedTask.title}"
+                                     placeholder="Digite o título da tarefa"
+                                     required="true" requiredMessage="Título é obrigatório"
+                                     maxlength="200" styleClass="form-input"/>
+                        <p:message for="title"/>
+                    </div>
+                    
+                    <!-- Description -->
+                    <div class="form-group">
+                        <label for="description">Descrição</label>
+                        <p:inputTextarea id="description" value="#{taskBean.selectedTask.description}"
+                                         placeholder="Descreva a tarefa (opcional)"
+                                         rows="3" maxlength="2000" styleClass="form-input"
+                                         autoResize="true"/>
+                    </div>
+                    
+                    <div class="form-row">
+                        <!-- Priority -->
+                        <div class="form-group half">
+                            <label for="priority">Prioridade</label>
+                            <p:selectOneMenu id="priority" value="#{taskBean.selectedTask.priority}"
+                                             styleClass="form-input">
+                                <f:selectItems value="#{taskBean.priorityValues}" var="p"
+                                               itemLabel="#{p.label}" itemValue="#{p}"/>
+                            </p:selectOneMenu>
+                        </div>
+                        
+                        <!-- Status -->
+                        <div class="form-group half">
+                            <label for="status">Status</label>
+                            <p:selectOneMenu id="status" value="#{taskBean.selectedTask.status}"
+                                             styleClass="form-input">
+                                <f:selectItems value="#{taskBean.statusValues}" var="s"
+                                               itemLabel="#{s.label}" itemValue="#{s}"/>
+                            </p:selectOneMenu>
+                        </div>
+                    </div>
+                    
+                    <!-- Due Date -->
+                    <div class="form-group">
+                        <label for="dueDate">Data de Vencimento</label>
+                        <p:datePicker id="dueDate" value="#{taskBean.selectedTask.dueDate}"
+                                      placeholder="Selecione uma data"
+                                      pattern="dd/MM/yyyy"
+                                      showIcon="true"
+                                      styleClass="form-input"/>
+                    </div>
+                    
+                </div>
+                
+                <!-- Dialog Footer -->
+                <div class="dialog-footer">
+                    <p:commandButton value="Cancelar" icon="pi pi-times"
+                                     styleClass="btn-secondary"
+                                     onclick="PF('taskDialog').hide();"
+                                     type="button"/>
+                    
+                    <p:commandButton value="#{taskBean.newTask ? 'Criar' : 'Salvar'}" 
+                                     icon="pi pi-check"
+                                     styleClass="btn-primary"
+                                     action="#{taskBean.saveTask}"
+                                     update=":tasksForm :pageHeaderForm:globalMessages taskDialogForm"
+                                     oncomplete="if(!args.validationFailed) PF('taskDialog').hide();"/>
+                </div>
+                
+            </h:form>
+        </p:dialog>
+        
+    </ui:define>
+    
+</ui:composition>
+</html>
